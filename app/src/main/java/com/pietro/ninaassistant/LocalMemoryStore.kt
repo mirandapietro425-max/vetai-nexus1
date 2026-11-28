@@ -72,12 +72,12 @@ class LocalMemoryStore(context: Context) {
             .sortedByDescending { it.second }
             .take(limit)
             .map { it.first }
-        return ranked.joinToString("\\n") 
+        return ranked.joinToString("\n") 
     }
 
     @Synchronized fun search(query: String): List<String> {
         val context = contextFor(query)
-        return if (context.isBlank()) emptyList() else context.split("\\n")
+        return if (context.isBlank()) emptyList() else context.split("\n")
     }
 
     @Synchronized fun forgetAll() { prefs.edit().remove("memories").apply() }
