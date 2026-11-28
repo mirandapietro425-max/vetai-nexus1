@@ -16,6 +16,6 @@ object LocalKnowledge {
     fun answer(question: String): String? {
         val q = " " + question.lowercase() + " "
         val entry = entries.firstOrNull { row -> row.first.any { key -> q.contains(key) } } ?: return null
-        return entry.second + "\\n\\nTema: " + entry.third + "."
+        return entry.second + "\n\nTema: " + entry.third + "."
     }
 }
