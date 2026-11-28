@@ -275,7 +275,7 @@ class MainActivity : ComponentActivity() {
                                 ) { Text("Corrigir") }
                             }
                             Text(
-                                "Treinos: ${feedbackStats["treinos"] ?: 0}  •  Confirmações: ${feedbackStats["confirmacoes"] ?: 0}  •  Correções: ${feedbackStats["correcoes"] ?: 0}",
+                                "Treinos: ${feedbackStats["treinos"] ?: 0}  •  Amostras: ${feedbackStats["amostras"] ?: 0}  •  Confirmações: ${feedbackStats["confirmacoes"] ?: 0}  •  Correções: ${feedbackStats["correcoes"] ?: 0}",
                                 color = Color.LightGray, fontSize = 10.sp
                             )
                             if (feedbackMessage.isNotBlank()) Text(feedbackMessage, color = Color(0xFFB8A4FF), fontSize = 11.sp)
@@ -359,6 +359,8 @@ class MainActivity : ComponentActivity() {
                         learningStats = brain.learningStats()
                         feedbackStats = brain.feedbackStats()
                         feedbackMessage = "Aprendizado da rede reiniciado."
+                        feedbackSubmitted = false
+                        lastTrainingText = ""
                         showResetLearningDialog = false
                     }) { Text("Zerar rede") }
                 },
