@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,14 @@ class MainActivity : ComponentActivity() {
         var apps by remember { mutableStateOf(actions.installedApps()) }
         var showApps by remember { mutableStateOf(false) }
         val memory = remember { LocalMemoryStore(this@MainActivity) }
+        val modelDownloader = remember { LocalModelDownload(this@MainActivity) }
+        var downloadStatus by remember { mutableStateOf(modelDownloader.status()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                downloadStatus = modelDownloader.status()
+                delay(1000)
+            }
+        }
         val lines = remember {
             mutableStateListOf(
                 ChatLine(false, "Oi! Sou a Nina. Já consigo abrir aplicativos, pesquisar no Google, abrir configurações e criar timers, alarmes e eventos. Também posso guardar lembretes localmente. Minha conversa geral inteligente ainda depende da integração do modelo local.")
@@ -166,6 +175,16 @@ class MainActivity : ComponentActivity() {
                         }) { Text("Mostrar bolha") }
                         OutlinedButton(onClick = { stopService(Intent(this@MainActivity, OverlayService::class.java)) }) { Text("Esconder") }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val message = modelDownloader.start()
+                            lines.add(ChatLine(false, message))
+                            downloadStatus = modelDownloader.status()
+                        },
+                        enabled = !downloadStatus.active && !downloadStatus.ready
+                    ) { Text(if (downloadStatus.active) "Download em andamento" else if (downloadStatus.ready) "Modelo baixado" else "Baixar cérebro local (aprox. 639 MB)") }
+                    Text(downloadStatus.message, color = Color.LightGray, fontSize = 11.sp)
                     Text("Apps encontrados: ${apps.size}  •  Memórias: ${memory.memories().size}", color = Color.LightGray, fontSize = 11.sp)
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(lines) { line ->
