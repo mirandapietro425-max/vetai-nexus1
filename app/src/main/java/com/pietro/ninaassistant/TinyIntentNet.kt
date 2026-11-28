@@ -35,6 +35,8 @@ class TinyIntentNet(context: Context) {
         "me explica uma dúvida quero saber sobre" to "CHAT"
     )
     private val counts = mutableMapOf<String, Int>()
+    private var helpfulFeedback = 0
+    private var correctionFeedback = 0
 
     init {
         train(examples.map { vector(it.first) to labels.indexOf(it.second) }, 140, 0.035)
@@ -89,6 +91,36 @@ class TinyIntentNet(context: Context) {
         return true
     }
 
+    /** Reforça uma classificação que o usuário confirmou como útil. */
+    @Synchronized fun confirmHelpful(text: String, label: String): Boolean {
+        val target = labels.indexOf(label)
+        if (target < 0 || text.isBlank()) return false
+        train(listOf(vector(text) to target), 2, 0.0025)
+        helpfulFeedback++
+        counts[label] = (counts[label] ?: 0) + 1
+        save()
+        return true
+    }
+
+    /** Corrige o rótulo com supervisão explícita do usuário. */
+    @Synchronized fun correct(text: String, correctLabel: String): Boolean {
+        val target = labels.indexOf(correctLabel)
+        if (target < 0 || text.isBlank()) return false
+        train(listOf(vector(text) to target), 6, 0.008)
+        correctionFeedback++
+        counts[correctLabel] = (counts[correctLabel] ?: 0) + 1
+        save()
+        return true
+    }
+
+    @Synchronized fun availableLabels(): List<String> = labels.toList()
+
+    @Synchronized fun feedbackStats(): Map<String, Int> = mapOf(
+        "confirmacoes" to helpfulFeedback,
+        "correcoes" to correctionFeedback,
+        "treinos" to counts.values.sum()
+    )
+
     @Synchronized fun classify(text: String): Pair<String, Double> {
         val p = forward(vector(text)).second
         val i = p.indices.maxByOrNull { p[it] } ?: labels.lastIndex
@@ -105,6 +137,8 @@ class TinyIntentNet(context: Context) {
         root.put("w2", JSONArray().also { a -> w2.forEach { a.put(encode(it)) } })
         root.put("b2", encode(b2))
         root.put("counts", org.json.JSONObject().also { o -> counts.forEach { (k,v) -> o.put(k,v) } })
+        root.put("helpfulFeedback", helpfulFeedback)
+        root.put("correctionFeedback", correctionFeedback)
         prefs.edit().putString("weights", root.toString()).apply()
     }
 
@@ -123,6 +157,8 @@ class TinyIntentNet(context: Context) {
             readArray(root.getJSONArray("b2"), b2)
             val savedCounts = root.optJSONObject("counts") ?: org.json.JSONObject()
             labels.forEach { label -> counts[label] = savedCounts.optInt(label, 0) }
+            helpfulFeedback = root.optInt("helpfulFeedback", 0)
+            correctionFeedback = root.optInt("correctionFeedback", 0)
         } catch (_: Exception) {
             prefs.edit().remove("weights").apply()
             counts.clear()
