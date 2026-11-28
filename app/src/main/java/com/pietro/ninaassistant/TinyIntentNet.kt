@@ -163,6 +163,7 @@ class TinyIntentNet(context: Context) {
     private fun save() {
         fun encode(values: DoubleArray) = JSONArray().also { a -> values.forEach { a.put(it) } }
         val root = org.json.JSONObject()
+        root.put("schemaVersion", 2)
         root.put("w1", JSONArray().also { a -> w1.forEach { a.put(encode(it)) } })
         root.put("b1", encode(b1))
         root.put("w2", JSONArray().also { a -> w2.forEach { a.put(encode(it)) } })
@@ -177,6 +178,10 @@ class TinyIntentNet(context: Context) {
         val raw = prefs.getString("weights", null) ?: return
         try {
             val root = org.json.JSONObject(raw)
+            if (root.optInt("schemaVersion", 0) != 2) {
+                prefs.edit().remove("weights").apply()
+                return
+            }
             fun readArray(array: JSONArray, target: DoubleArray) {
                 for (i in target.indices) target[i] = array.getDouble(i)
             }
