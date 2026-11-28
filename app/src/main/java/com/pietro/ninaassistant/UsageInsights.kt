@@ -66,6 +66,20 @@ class UsageInsights(private val context: Context) {
             .take(limit)
     }
 
+    fun assistantSummary(): String {
+        if (!hasAccess()) return "Ainda não tenho autorização para analisar o tempo de uso dos aplicativos."
+        val rows = lastSevenDays(100)
+        if (rows.isEmpty()) return "Ainda não há dados suficientes de uso para montar um resumo."
+        val categories = rows.groupBy { it.category }
+            .map { (name, items) -> name to items.sumOf { it.minutes } }
+            .sortedByDescending { it.second }
+            .take(4)
+            .joinToString(", ") { (name, minutes) -> "$name: ${minutes / 60}h ${minutes % 60}min" }
+        val apps = rows.take(5)
+            .joinToString("; ") { "${it.appName}: ${it.minutes / 60}h ${it.minutes % 60}min" }
+        return "Resumo local dos últimos 7 dias. Categorias com mais tempo: $categories. Aplicativos mais usados: $apps. Isso indica tempo de tela, não necessariamente preferência ou interesse pessoal."
+    }
+
     private fun appLabel(packageName: String): String {
         return try {
             @Suppress("DEPRECATION")
