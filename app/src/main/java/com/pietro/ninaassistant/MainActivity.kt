@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
             val question = input.trim()
             if (question.isEmpty()) return
             lines.add(ChatLine(true, question))
+            val learnedCategory = memory.learnFromUserMessage(question)
             val normalized = question.lowercase(Locale("pt", "BR"))
             val (intent, confidence) = brain.classify(question)
 
@@ -134,14 +135,15 @@ class MainActivity : ComponentActivity() {
                 intent == "HELP" -> "Posso abrir apps, pesquisar no Google, abrir configurações, criar timer, alarme e evento, além de guardar memórias. Exemplos: “abre YouTube”, “pesquisa planetas”, “abre Wi-Fi”, “timer 5 minutos”, “lembra que minha prova é sexta”."
                 else -> {
                     val remembered = memory.search(question)
+                    val learnedContext = memory.contextFor(question)
                     val knowledge = LocalKnowledge.answer(question)
                     when {
                         remembered.isNotEmpty() && (normalized.contains("lembra") || normalized.contains("eu te disse") || normalized.contains("meu")) ->
                             "Encontrei isto na tua memória local:\n• " + remembered.joinToString("\n• ")
-                        knowledge != null -> knowledge
+                        knowledge != null -> knowledge + if (learnedContext.isNotBlank()) "\\n\\nTambém considerei o que aprendi contigo:\\n$learnedContext" else ""
                         confidence > 0.7 && intent == "CHAT" ->
                             "Entendi que queres conversar, mas ainda não tenho o modelo de linguagem local instalado. Posso responder a alguns temas básicos offline e executar meus comandos."
-                        else -> "Ainda não sei responder isso sem o modelo de linguagem local. Posso pesquisar no Google quando houver internet ou explicar alguns assuntos da minha base offline."
+                        else -> "Ainda não sei responder isso sem o modelo de linguagem local. Posso pesquisar no Google quando houver internet ou explicar alguns assuntos da minha base offline." + if (learnedCategory != null) "\\n\\nAprendi uma informação nova sobre $learnedCategory e guardei no aparelho." else ""
                     }
                 }
             }
