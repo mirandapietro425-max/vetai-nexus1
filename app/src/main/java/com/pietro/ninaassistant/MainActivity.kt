@@ -89,6 +89,13 @@ class MainActivity : ComponentActivity() {
                     memory.forgetAll()
                     "Apaguei as memórias locais que a Nina tinha guardado."
                 }
+                normalized.startsWith("abre configuracoes") || normalized.startsWith("abre configurações") ->
+                    actions.openSettings("gerais")
+                normalized.startsWith("abre wifi") || normalized.startsWith("abre wi-fi") ||
+                    normalized.startsWith("abre internet") -> actions.openSettings("wifi")
+                normalized.startsWith("abre bluetooth") -> actions.openSettings("bluetooth")
+                normalized.startsWith("abre bateria") -> actions.openSettings("bateria")
+                normalized.startsWith("abre brilho") || normalized.startsWith("abre tela") -> actions.openSettings("tela")
                 normalized.startsWith("abre ") || normalized.startsWith("abrir ") ->
                     actions.openApp(question.replace(Regex("(?i)^(abre|abrir)( o| a)?\\s*"), ""))
                 normalized.startsWith("pesquisa ") || normalized.startsWith("pesquise ") ||
@@ -97,13 +104,6 @@ class MainActivity : ComponentActivity() {
                     val query = question.replace(Regex("(?i)^(pesquisa|pesquise|procura|procure|busca)( no google)?\\s*"), "").trim()
                     if (query.isBlank()) "O que queres que eu pesquise?" else actions.search(query)
                 }
-                normalized.startsWith("abre configuracoes") || normalized.startsWith("abre configurações") ->
-                    actions.openSettings("gerais")
-                normalized.startsWith("abre wifi") || normalized.startsWith("abre wi-fi") ||
-                    normalized.startsWith("abre internet") -> actions.openSettings("wifi")
-                normalized.startsWith("abre bluetooth") -> actions.openSettings("bluetooth")
-                normalized.startsWith("abre bateria") -> actions.openSettings("bateria")
-                normalized.startsWith("abre brilho") || normalized.startsWith("abre tela") -> actions.openSettings("tela")
                 Regex("(?i)timer.*?(\\d+)|(\\d+)\\s*min").containsMatchIn(question) ->
                     actions.timer(Regex("\\d+").find(question)?.value?.toIntOrNull() ?: 1)
                 normalized.startsWith("alarme ") -> {
