@@ -208,9 +208,14 @@ class TinyIntentNet(context: Context) {
     private fun save() {
         fun encode(values: DoubleArray) =
             JSONArray().also { array -> values.forEach { array.put(it) } }
+        fun encodeSparse(values: DoubleArray) = JSONArray().also { pairs ->
+            values.forEachIndexed { index, value ->
+                if (value != 0.0) pairs.put(JSONArray().put(index).put(value))
+            }
+        }
 
         val root = JSONObject()
-        root.put("schemaVersion", 3)
+        root.put("schemaVersion", 4)
         root.put("w1", JSONArray().also { array -> w1.forEach { array.put(encode(it)) } })
         root.put("b1", encode(b1))
         root.put("w2", JSONArray().also { array -> w2.forEach { array.put(encode(it)) } })
@@ -220,7 +225,7 @@ class TinyIntentNet(context: Context) {
         root.put("correctionFeedback", correctionFeedback)
         root.put("replay", JSONArray().also { array ->
             replay.forEach { (features, target) ->
-                array.put(JSONObject().put("label", labels[target]).put("vector", encode(features)))
+                array.put(JSONObject().put("label", labels[target]).put("vector", encodeSparse(features)))
             }
         })
         prefs.edit().putString("weights", root.toString()).apply()
@@ -230,7 +235,7 @@ class TinyIntentNet(context: Context) {
         val raw = prefs.getString("weights", null) ?: return
         try {
             val root = JSONObject(raw)
-            if (root.optInt("schemaVersion", 0) != 3) {
+            if (root.optInt("schemaVersion", 0) != 4) {
                 prefs.edit().remove("weights").apply()
                 return
             }
@@ -263,8 +268,15 @@ class TinyIntentNet(context: Context) {
                     val sample = savedReplay.optJSONObject(i) ?: continue
                     val target = labels.indexOf(sample.optString("label"))
                     val values = sample.optJSONArray("vector") ?: continue
-                    if (target < 0 || values.length() != size) continue
-                    val features = DoubleArray(size) { index -> values.optDouble(index, 0.0) }
+                    if (target < 0) continue
+                    val features = DoubleArray(size)
+                    for (pairIndex in 0 until values.length()) {
+                        val pair = values.optJSONArray(pairIndex) ?: continue
+                        val featureIndex = pair.optInt(0, -1)
+                        if (featureIndex in 0 until size) {
+                            features[featureIndex] = pair.optDouble(1, 0.0)
+                        }
+                    }
                     replay.add(features to target)
                 }
             }
