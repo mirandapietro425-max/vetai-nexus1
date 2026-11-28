@@ -113,6 +113,27 @@ class TinyIntentNet(context: Context) {
         return true
     }
 
+    /** Retorna a rede aos pesos iniciais, mantendo o conjunto-base de treino. */
+    @Synchronized fun resetLearning() {
+        for (j in 0 until hidden) {
+            b1[j] = 0.0
+            for (i in 0 until size) {
+                w1[j][i] = Random(17 + j * 257 + i).nextDouble(-0.08, 0.08)
+            }
+        }
+        for (j in labels.indices) {
+            b2[j] = 0.0
+            for (i in 0 until hidden) {
+                w2[j][i] = Random(71 + j * 37 + i).nextDouble(-0.08, 0.08)
+            }
+        }
+        counts.clear()
+        helpfulFeedback = 0
+        correctionFeedback = 0
+        train(examples.map { vector(it.first) to labels.indexOf(it.second) }, 140, 0.035)
+        save()
+    }
+
     @Synchronized fun availableLabels(): List<String> = labels.toList()
 
     @Synchronized fun feedbackStats(): Map<String, Int> = mapOf(
