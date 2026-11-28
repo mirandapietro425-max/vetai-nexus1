@@ -126,6 +126,9 @@ class MainActivity : ComponentActivity() {
                     if (saved.isEmpty()) "Ainda não guardei nenhuma memória. Podes dizer: “Nina, lembra que...”"
                     else "Estas são as informações guardadas neste celular:\n• " + saved.takeLast(12).joinToString("\n• ")
                 }
+                normalized.contains("meu uso do celular") || normalized.contains("aplicativos mais usados") ||
+                    normalized.contains("o que eu mais uso") || normalized.contains("tempo de tela") ->
+                    usageInsights.assistantSummary()
                 normalized.startsWith("esquece todas as memorias") || normalized.startsWith("apaga minhas memorias") ||
                     normalized.startsWith("apaga minhas memórias") -> {
                     memory.forgetAll()
