@@ -49,10 +49,20 @@ class MainActivity : ComponentActivity() {
         val modelDownloader = remember { LocalModelDownload(this@MainActivity) }
         var downloadStatus by remember { mutableStateOf(modelDownloader.status()) }
         var learningStats by remember { mutableStateOf(brain.learningStats()) }
+        val usageInsights = remember { UsageInsights(this@MainActivity) }
+        var usageAllowed by remember { mutableStateOf(usageInsights.hasAccess()) }
+        var usageRows by remember { mutableStateOf(usageInsights.lastSevenDays()) }
+        var lastTrainingText by remember { mutableStateOf("") }
+        var lastTrainingLabel by remember { mutableStateOf("CHAT") }
+        var feedbackMessage by remember { mutableStateOf("") }
+        var feedbackStats by remember { mutableStateOf(brain.feedbackStats()) }
+        var showCorrectionDialog by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             while (true) {
                 downloadStatus = modelDownloader.status()
-                delay(1000)
+                usageAllowed = usageInsights.hasAccess()
+                if (usageAllowed) usageRows = usageInsights.lastSevenDays()
+                delay(3000)
             }
         }
         val lines = remember {
@@ -93,9 +103,13 @@ class MainActivity : ComponentActivity() {
                 normalized.startsWith("ajuda") || normalized.startsWith("o que você faz") -> "HELP"
                 else -> null
             }
+            lastTrainingText = question
+            lastTrainingLabel = trainingLabel ?: "CHAT"
+            feedbackMessage = ""
             if (trainingLabel != null) {
                 brain.learn(question, trainingLabel)
                 learningStats = brain.learningStats()
+                feedbackStats = brain.feedbackStats()
             }
 
             val answer = when {
@@ -220,6 +234,70 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF20202D))) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Feedback e correção", color = Color.White, fontSize = 14.sp)
+                            Text("A Nina ajusta os pesos da rede de intenções com tua avaliação.", color = Color.LightGray, fontSize = 10.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        brain.confirmHelpful(lastTrainingText, lastTrainingLabel)
+                                        learningStats = brain.learningStats()
+                                        feedbackStats = brain.feedbackStats()
+                                        feedbackMessage = "Confirmação registrada e pesos atualizados."
+                                    },
+                                    enabled = lastTrainingText.isNotBlank()
+                                ) { Text("Entendeu certo") }
+                                OutlinedButton(
+                                    onClick = { showCorrectionDialog = true },
+                                    enabled = lastTrainingText.isNotBlank()
+                                ) { Text("Corrigir") }
+                            }
+                            Text(
+                                "Treinos: ${feedbackStats["treinos"] ?: 0}  •  Confirmações: ${feedbackStats["confirmacoes"] ?: 0}  •  Correções: ${feedbackStats["correcoes"] ?: 0}",
+                                color = Color.LightGray, fontSize = 10.sp
+                            )
+                            if (feedbackMessage.isNotBlank()) Text(feedbackMessage, color = Color(0xFFB8A4FF), fontSize = 11.sp)
+                        }
+                    }
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF20202D))) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Padrões de uso • últimos 7 dias", color = Color.White, fontSize = 14.sp)
+                            Text("Somente tempo de tela por aplicativo; sem ler mensagens ou conteúdo.", color = Color.LightGray, fontSize = 10.sp)
+                            if (!usageAllowed) {
+                                Text("Ative Acesso ao uso nas configurações do Android para liberar os gráficos.", color = Color.LightGray, fontSize = 11.sp)
+                                OutlinedButton(onClick = { startActivity(usageInsights.settingsIntent()) }) {
+                                    Text("Autorizar análise de uso")
+                                }
+                            } else if (usageRows.isEmpty()) {
+                                Text("Ainda não há estatísticas disponíveis para os últimos 7 dias.", color = Color.LightGray, fontSize = 11.sp)
+                                TextButton(onClick = { usageRows = usageInsights.lastSevenDays() }) { Text("Atualizar") }
+                            } else {
+                                val categoryRows = usageRows.groupBy { it.category }
+                                    .map { (category, rows) -> category to rows.sumOf { it.minutes } }
+                                    .sortedByDescending { it.second }
+                                val maxMinutes = (categoryRows.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(1L)
+                                categoryRows.forEach { (category, minutes) ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(category, color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.width(90.dp))
+                                        LinearProgressIndicator(
+                                            progress = { minutes.toFloat() / maxMinutes.toFloat() },
+                                            modifier = Modifier.weight(1f).height(7.dp),
+                                            color = Color(0xFF8BC6A8),
+                                            trackColor = Color(0xFF393747)
+                                        )
+                                        Text(" ${minutes / 60}h ${minutes % 60}m", color = Color.White, fontSize = 10.sp)
+                                    }
+                                }
+                                Divider(color = Color(0xFF393747))
+                                Text("Aplicativos mais usados", color = Color.White, fontSize = 11.sp)
+                                usageRows.take(5).forEach { row ->
+                                    Text("${row.appName} • ${row.category} • ${row.minutes / 60}h ${row.minutes % 60}min", color = Color.LightGray, fontSize = 10.sp)
+                                }
+                                TextButton(onClick = { usageRows = usageInsights.lastSevenDays() }) { Text("Atualizar análise") }
+                            }
+                        }
+                    }
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(lines) { line ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.user) Arrangement.End else Arrangement.Start) {
@@ -246,6 +324,43 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+
+        if (showCorrectionDialog) {
+            AlertDialog(
+                onDismissRequest = { showCorrectionDialog = false },
+                title = { Text("Qual era a intenção correta?") },
+                text = {
+                    Column {
+                        brain.availableLabels().forEach { label ->
+                            val display = when (label) {
+                                "OPEN_APP" -> "Abrir aplicativo"
+                                "SEARCH" -> "Pesquisar"
+                                "TIMER" -> "Timer"
+                                "ALARM" -> "Alarme"
+                                "CALENDAR" -> "Agenda"
+                                "SHOW_BUBBLE" -> "Mostrar bolha"
+                                "HIDE_BUBBLE" -> "Esconder bolha"
+                                "HELP" -> "Ajuda"
+                                else -> "Conversa"
+                            }
+                            TextButton(
+                                onClick = {
+                                    brain.correct(lastTrainingText, label)
+                                    learningStats = brain.learningStats()
+                                    feedbackStats = brain.feedbackStats()
+                                    feedbackMessage = "Correção salva: $display. Os pesos foram atualizados."
+                                    showCorrectionDialog = false
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(display, modifier = Modifier.fillMaxWidth()) }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showCorrectionDialog = false }) { Text("Cancelar") }
+                }
+            )
         }
 
         if (showApps) {
