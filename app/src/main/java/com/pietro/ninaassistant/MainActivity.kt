@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     normalized.startsWith("minhas memorias") || normalized.startsWith("minhas memórias") -> {
                     val saved = memory.memories()
                     if (saved.isEmpty()) "Ainda não guardei nenhuma memória. Podes dizer: “Nina, lembra que...”"
-                    else "Estas são as informações guardadas neste celular:\\n• " + saved.takeLast(12).joinToString("\\n• ")
+                    else "Estas são as informações guardadas neste celular:\n• " + saved.takeLast(12).joinToString("\n• ")
                 }
                 normalized.startsWith("esquece todas as memorias") || normalized.startsWith("apaga minhas memorias") ||
                     normalized.startsWith("apaga minhas memórias") -> {
@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
                     val knowledge = LocalKnowledge.answer(question)
                     when {
                         remembered.isNotEmpty() && (normalized.contains("lembra") || normalized.contains("eu te disse") || normalized.contains("meu")) ->
-                            "Encontrei isto na tua memória local:\\n• " + remembered.joinToString("\\n• ")
+                            "Encontrei isto na tua memória local:\n• " + remembered.joinToString("\n• ")
                         knowledge != null -> knowledge
                         confidence > 0.7 && intent == "CHAT" ->
                             "Entendi que queres conversar, mas ainda não tenho o modelo de linguagem local instalado. Posso responder a alguns temas básicos offline e executar meus comandos."
