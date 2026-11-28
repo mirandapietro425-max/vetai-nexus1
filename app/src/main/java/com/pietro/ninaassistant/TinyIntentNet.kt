@@ -12,7 +12,7 @@ import kotlin.random.Random
  * Não substitui o modelo generativo Qwen/LLM.
  */
 class TinyIntentNet(context: Context) {
-    private val labels = listOf("OPEN_APP", "SEARCH", "TIMER", "ALARM", "CALENDAR", "SHOW_BUBBLE", "HIDE_BUBBLE", "HELP", "CHAT")
+    private val labels = listOf("OPEN_APP", "SEARCH", "TIMER", "ALARM", "CALENDAR", "SHOW_BUBBLE", "HIDE_BUBBLE", "SETTINGS", "MEMORY", "USAGE", "HELP", "CHAT")
     private val size = 256
     private val hidden = 32
     private val prefs = context.getSharedPreferences("nina_online_learning", Context.MODE_PRIVATE)
@@ -30,6 +30,9 @@ class TinyIntentNet(context: Context) {
         "calendário compromisso evento reunião agenda" to "CALENDAR",
         "mostra mostrar aparece bolha nina assistente" to "SHOW_BUBBLE",
         "some esconder ocultar desaparece fecha bolha" to "HIDE_BUBBLE",
+        "wifi wi-fi bluetooth configurações ajustes bateria brilho tela" to "SETTINGS",
+        "lembra que guarda que anota que minhas memórias apaga memória" to "MEMORY",
+        "meu uso do celular aplicativos mais usados tempo de tela" to "USAGE",
         "ajuda comandos funções o que você faz" to "HELP",
         "oi olá bom dia tudo bem conversar" to "CHAT",
         "me explica uma dúvida quero saber sobre" to "CHAT"
