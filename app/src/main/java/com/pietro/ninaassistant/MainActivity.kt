@@ -32,7 +32,7 @@ data class ChatLine(val user: Boolean, val text: String)
 
 class MainActivity : ComponentActivity() {
     private lateinit var actions: AssistantActions
-    private val brain by lazy { TinyIntentNet() }
+    private val brain by lazy { TinyIntentNet(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         val memory = remember { LocalMemoryStore(this@MainActivity) }
         val modelDownloader = remember { LocalModelDownload(this@MainActivity) }
         var downloadStatus by remember { mutableStateOf(modelDownloader.status()) }
+        var learningStats by remember { mutableStateOf(brain.learningStats()) }
         LaunchedEffect(Unit) {
             while (true) {
                 downloadStatus = modelDownloader.status()
@@ -80,6 +81,22 @@ class MainActivity : ComponentActivity() {
             val learnedCategory = memory.learnFromUserMessage(question)
             val normalized = question.lowercase(Locale("pt", "BR"))
             val (intent, confidence) = brain.classify(question)
+            // Rótulos confiáveis vêm de comandos reconhecidos pelas regras explícitas.
+            val trainingLabel = when {
+                normalized.startsWith("abre ") || normalized.startsWith("abrir ") -> "OPEN_APP"
+                normalized.startsWith("pesquisa ") || normalized.startsWith("pesquise ") || normalized.startsWith("procura ") || normalized.startsWith("procure ") || normalized.startsWith("busca ") -> "SEARCH"
+                Regex("(?i)timer.*?(\\d+)|(\\d+)\\s*min").containsMatchIn(question) -> "TIMER"
+                normalized.startsWith("alarme ") -> "ALARM"
+                normalized.startsWith("evento ") || normalized.startsWith("compromisso ") -> "CALENDAR"
+                normalized.contains("mostra") && normalized.contains("bolha") -> "SHOW_BUBBLE"
+                normalized.contains("some") || normalized.contains("esconde") || normalized.contains("oculta") -> "HIDE_BUBBLE"
+                normalized.startsWith("ajuda") || normalized.startsWith("o que você faz") -> "HELP"
+                else -> null
+            }
+            if (trainingLabel != null) {
+                brain.learn(question, trainingLabel)
+                learningStats = brain.learningStats()
+            }
 
             val answer = when {
                 normalized.startsWith("lembra que ") || normalized.startsWith("guarda que ") ||
@@ -188,6 +205,21 @@ class MainActivity : ComponentActivity() {
                     ) { Text(if (downloadStatus.active) "Download em andamento" else if (downloadStatus.ready) "Modelo baixado" else "Baixar cérebro local (aprox. 639 MB)") }
                     Text(downloadStatus.message, color = Color.LightGray, fontSize = 11.sp)
                     Text("Apps encontrados: ${apps.size}  •  Memórias: ${memory.memories().size}", color = Color.LightGray, fontSize = 11.sp)
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF20202D))) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                            Text("Aprendizado da Nina", color = Color.White, fontSize = 14.sp)
+                            Text("Atualizações supervisionadas nesta instalação", color = Color.LightGray, fontSize = 10.sp)
+                            val chartItems = listOf("Abrir apps" to (learningStats["OPEN_APP"] ?: 0), "Pesquisas" to (learningStats["SEARCH"] ?: 0), "Timers" to (learningStats["TIMER"] ?: 0), "Alarmes" to (learningStats["ALARM"] ?: 0), "Agenda" to (learningStats["CALENDAR"] ?: 0))
+                            val maxCount = (chartItems.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
+                            chartItems.forEach { (label, count) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(label, color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.width(76.dp))
+                                    LinearProgressIndicator(progress = { count.toFloat() / maxCount.toFloat() }, modifier = Modifier.weight(1f).height(7.dp), color = Color(0xFFB8A4FF), trackColor = Color(0xFF393747))
+                                    Text(" $count", color = Color.White, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(lines) { line ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.user) Arrangement.End else Arrangement.Start) {
