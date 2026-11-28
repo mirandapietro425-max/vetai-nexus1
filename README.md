@@ -2,26 +2,28 @@
 
 Aplicativo Android nativo em Kotlin/Jetpack Compose, planejado para o Moto G84.
 
-## Recursos desta base
-- Chat local com interface nativa.
-- Classificador MLP de intenções treinado localmente com exemplos incluídos no app.
+## Recursos nesta base
+- Chat local com classificador de intenções.
 - Lista de apps inicializáveis e abertura pelo nome.
-- Pesquisa Google pelo navegador (a pesquisa precisa de internet).
+- Pesquisa Google pelo navegador (precisa de internet).
 - Atalhos Android para Wi-Fi, Bluetooth, tela, bateria, timer, alarme e calendário.
-- Bolha flutuante opcional, mediante permissão de sobreposição.
-- Memória explícita local: “lembra que ...”, “o que você lembra?” e apagar memórias.
-- Pequena base de explicações offline sobre temas escolares e tecnologia.
+- Bolha flutuante opcional e arrastável, mediante permissão de sobreposição.
+- Memória explícita local em SharedPreferences.
+- Pequena base de explicações offline.
+- Download manual do modelo Qwen3 GGUF para a pasta privada do app, com progresso consultado pelo DownloadManager do Android.
 
-## Inteligência: limites transparentes
-A MLP é um classificador de comandos, não um modelo de linguagem. A base de conhecimento offline responde apenas a alguns assuntos. A conversa aberta ainda não está disponível nesta versão.
+## Modelo de linguagem: estado real
+O modelo selecionado é Qwen3 0.6B GGUF Q8_0, arquivo oficial de aproximadamente 639 MB, licença Apache 2.0. Fonte: https://huggingface.co/Qwen/Qwen3-0.6B-GGUF. O download é opcional e iniciado pelo usuário dentro do app.
 
-Modelo candidato para a próxima etapa: Qwen3 0.6B GGUF Q4_0 (aprox. 429 MB), executado localmente por llama.cpp. A integração nativa do runtime ainda não foi concluída. Documentação oficial do llama.cpp para Android: https://github.com/ggml-org/llama.cpp/blob/master/docs/android.md. Modelo GGUF: https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF.
+**Importante:** baixar o GGUF não significa que a Nina já consiga conversar com ele. A integração do runtime nativo llama.cpp (JNI/NDK ou o binding Android oficial), carregamento do arquivo, prompt de sistema, histórico e geração de tokens ainda precisam ser implementados e testados. Até essa etapa, a conversa aberta continua limitada.
+
+Documentação oficial Android do llama.cpp: https://github.com/ggml-org/llama.cpp/blob/master/docs/android.md. O exemplo Android oficial descreve leitura de metadados GGUF e inferência via facade AiChat.
 
 ## Voz e privacidade
-O botão de microfone usa o reconhecedor de fala disponível no Android; esse serviço pode depender da configuração de reconhecimento do aparelho e não é garantidamente offline. Não há escuta permanente por palavra de ativação nesta versão. A memória é armazenada em SharedPreferences no próprio app.
+O botão de microfone usa o reconhecedor de fala disponível no Android; não é garantidamente offline. Não há escuta permanente por palavra de ativação nesta versão. A memória fica no armazenamento privado do app. A pesquisa externa só abre o navegador quando solicitada.
 
 ## Compilar
-Abra no Android Studio com JDK 17, Android SDK 35 e Gradle 8.9. O workflow em .github/workflows/android.yml gera um APK debug no GitHub Actions.
+Abra no Android Studio com JDK 17, Android SDK 35 e Gradle 8.9. O workflow em .github/workflows/android.yml está configurado para gerar um APK debug no GitHub Actions. A compilação ainda precisa ser confirmada.
 
 ## Limites do Android
 Apps comuns não têm controle irrestrito do sistema. A Nina usa intents oficiais e permissões explícitas. A consulta de apps está limitada aos aplicativos que declaram uma atividade de inicialização.
