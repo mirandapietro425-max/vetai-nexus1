@@ -57,12 +57,13 @@ class MainActivity : ComponentActivity() {
         var feedbackMessage by remember { mutableStateOf("") }
         var feedbackStats by remember { mutableStateOf(brain.feedbackStats()) }
         var showCorrectionDialog by remember { mutableStateOf(false) }
+        var showResetLearningDialog by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             while (true) {
                 downloadStatus = modelDownloader.status()
                 usageAllowed = usageInsights.hasAccess()
                 if (usageAllowed) usageRows = usageInsights.lastSevenDays()
-                delay(3000)
+                delay(15000)
             }
         }
         val lines = remember {
@@ -258,6 +259,7 @@ class MainActivity : ComponentActivity() {
                                 color = Color.LightGray, fontSize = 10.sp
                             )
                             if (feedbackMessage.isNotBlank()) Text(feedbackMessage, color = Color(0xFFB8A4FF), fontSize = 11.sp)
+                            TextButton(onClick = { showResetLearningDialog = true }) { Text("Zerar aprendizado da rede") }
                         }
                     }
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF20202D))) {
@@ -324,6 +326,26 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+
+        if (showResetLearningDialog) {
+            AlertDialog(
+                onDismissRequest = { showResetLearningDialog = false },
+                title = { Text("Zerar aprendizado?") },
+                text = { Text("Os pesos aprendidos e os contadores serão apagados. A rede será treinada novamente apenas com os exemplos originais. As memórias pessoais não serão apagadas.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        brain.resetLearning()
+                        learningStats = brain.learningStats()
+                        feedbackStats = brain.feedbackStats()
+                        feedbackMessage = "Aprendizado da rede reiniciado."
+                        showResetLearningDialog = false
+                    }) { Text("Zerar rede") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showResetLearningDialog = false }) { Text("Cancelar") }
+                }
+            )
         }
 
         if (showCorrectionDialog) {
