@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         var lastTrainingText by remember { mutableStateOf("") }
         var lastTrainingLabel by remember { mutableStateOf("CHAT") }
         var feedbackMessage by remember { mutableStateOf("") }
+        var feedbackSubmitted by remember { mutableStateOf(false) }
         var feedbackStats by remember { mutableStateOf(brain.feedbackStats()) }
         var showCorrectionDialog by remember { mutableStateOf(false) }
         var showResetLearningDialog by remember { mutableStateOf(false) }
@@ -96,9 +97,10 @@ class MainActivity : ComponentActivity() {
             val trainingLabel = when {
                 normalized.startsWith("lembra que ") || normalized.startsWith("guarda que ") ||
                     normalized.startsWith("anota que ") || normalized.startsWith("lembre que ") ||
+                    ((normalized.contains("o que") && (normalized.contains("lembra") || normalized.contains("memoria") || normalized.contains("memória"))) ||
                     normalized.startsWith("minhas memorias") || normalized.startsWith("minhas memórias") ||
                     normalized.startsWith("esquece todas as memorias") || normalized.startsWith("apaga minhas memorias") ||
-                    normalized.startsWith("apaga minhas memórias") -> "MEMORY"
+                    normalized.startsWith("apaga minhas memórias")) -> "MEMORY"
                 normalized.contains("meu uso do celular") || normalized.contains("aplicativos mais usados") ||
                     normalized.contains("o que eu mais uso") || normalized.contains("tempo de tela") -> "USAGE"
                 normalized.startsWith("abre configuracoes") || normalized.startsWith("abre configurações") ||
@@ -121,6 +123,7 @@ class MainActivity : ComponentActivity() {
             lastTrainingText = question
             lastTrainingLabel = trainingLabel
             feedbackMessage = ""
+            feedbackSubmitted = false
             brain.learn(question, trainingLabel)
             learningStats = brain.learningStats()
             feedbackStats = brain.feedbackStats()
@@ -261,12 +264,13 @@ class MainActivity : ComponentActivity() {
                                         learningStats = brain.learningStats()
                                         feedbackStats = brain.feedbackStats()
                                         feedbackMessage = "Confirmação registrada e pesos atualizados."
+                                        feedbackSubmitted = true
                                     },
-                                    enabled = lastTrainingText.isNotBlank()
+                                    enabled = lastTrainingText.isNotBlank() && !feedbackSubmitted
                                 ) { Text("Entendeu certo") }
                                 OutlinedButton(
                                     onClick = { showCorrectionDialog = true },
-                                    enabled = lastTrainingText.isNotBlank()
+                                    enabled = lastTrainingText.isNotBlank() && !feedbackSubmitted
                                 ) { Text("Corrigir") }
                             }
                             Text(
@@ -390,6 +394,7 @@ class MainActivity : ComponentActivity() {
                                     learningStats = brain.learningStats()
                                     feedbackStats = brain.feedbackStats()
                                     feedbackMessage = "Correção salva: $display. Os pesos foram atualizados."
+                                    feedbackSubmitted = true
                                     showCorrectionDialog = false
                                 },
                                 modifier = Modifier.fillMaxWidth()
