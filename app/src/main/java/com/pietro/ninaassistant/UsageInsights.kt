@@ -41,7 +41,7 @@ class UsageInsights(private val context: Context) {
 
     fun settingsIntent(): Intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
 
-    fun lastSevenDays(limit: Int = 8): List<UsageInsight> {
+    fun lastSevenDays(limit: Int = 100): List<UsageInsight> {
         if (!hasAccess()) return emptyList()
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val end = System.currentTimeMillis()
@@ -71,7 +71,7 @@ class UsageInsights(private val context: Context) {
             @Suppress("DEPRECATION")
             val info = context.packageManager.getApplicationInfo(packageName, 0)
             context.packageManager.getApplicationLabel(info).toString()
-        } catch (_: PackageManager.NameNotFoundException) {
+        } catch (_: Exception) {
             packageName.substringAfterLast('.').take(24)
         }
     }
