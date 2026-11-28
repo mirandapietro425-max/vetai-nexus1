@@ -94,24 +94,36 @@ class MainActivity : ComponentActivity() {
             val (intent, confidence) = brain.classify(question)
             // Rótulos confiáveis vêm de comandos reconhecidos pelas regras explícitas.
             val trainingLabel = when {
-                normalized.startsWith("abre ") || normalized.startsWith("abrir ") -> "OPEN_APP"
-                normalized.startsWith("pesquisa ") || normalized.startsWith("pesquise ") || normalized.startsWith("procura ") || normalized.startsWith("procure ") || normalized.startsWith("busca ") -> "SEARCH"
+                normalized.startsWith("lembra que ") || normalized.startsWith("guarda que ") ||
+                    normalized.startsWith("anota que ") || normalized.startsWith("lembre que ") ||
+                    normalized.startsWith("minhas memorias") || normalized.startsWith("minhas memórias") ||
+                    normalized.startsWith("esquece todas as memorias") || normalized.startsWith("apaga minhas memorias") ||
+                    normalized.startsWith("apaga minhas memórias") -> "MEMORY"
+                normalized.contains("meu uso do celular") || normalized.contains("aplicativos mais usados") ||
+                    normalized.contains("o que eu mais uso") || normalized.contains("tempo de tela") -> "USAGE"
+                normalized.startsWith("abre configuracoes") || normalized.startsWith("abre configurações") ||
+                    normalized.startsWith("abre wifi") || normalized.startsWith("abre wi-fi") ||
+                    normalized.startsWith("abre internet") || normalized.startsWith("abre bluetooth") ||
+                    normalized.startsWith("abre bateria") || normalized.startsWith("abre brilho") ||
+                    normalized.startsWith("abre tela") -> "SETTINGS"
+                normalized.contains("mostra") && normalized.contains("bolha") -> "SHOW_BUBBLE"
+                normalized.contains("some") || normalized.contains("esconde") || normalized.contains("oculta") -> "HIDE_BUBBLE"
+                normalized.startsWith("pesquisa ") || normalized.startsWith("pesquise ") ||
+                    normalized.startsWith("procura ") || normalized.startsWith("procure ") ||
+                    normalized.startsWith("busca ") -> "SEARCH"
                 Regex("(?i)timer.*?(\\d+)|(\\d+)\\s*min").containsMatchIn(question) -> "TIMER"
                 normalized.startsWith("alarme ") -> "ALARM"
                 normalized.startsWith("evento ") || normalized.startsWith("compromisso ") -> "CALENDAR"
-                normalized.contains("mostra") && normalized.contains("bolha") -> "SHOW_BUBBLE"
-                normalized.contains("some") || normalized.contains("esconde") || normalized.contains("oculta") -> "HIDE_BUBBLE"
                 normalized.startsWith("ajuda") || normalized.startsWith("o que você faz") -> "HELP"
-                else -> null
+                normalized.startsWith("abre ") || normalized.startsWith("abrir ") -> "OPEN_APP"
+                else -> "CHAT"
             }
             lastTrainingText = question
-            lastTrainingLabel = trainingLabel ?: "CHAT"
+            lastTrainingLabel = trainingLabel
             feedbackMessage = ""
-            if (trainingLabel != null) {
-                brain.learn(question, trainingLabel)
-                learningStats = brain.learningStats()
-                feedbackStats = brain.feedbackStats()
-            }
+            brain.learn(question, trainingLabel)
+            learningStats = brain.learningStats()
+            feedbackStats = brain.feedbackStats()
 
             val answer = when {
                 normalized.startsWith("lembra que ") || normalized.startsWith("guarda que ") ||
@@ -364,6 +376,9 @@ class MainActivity : ComponentActivity() {
                                 "TIMER" -> "Timer"
                                 "ALARM" -> "Alarme"
                                 "CALENDAR" -> "Agenda"
+                                "SETTINGS" -> "Configurações"
+                                "MEMORY" -> "Memória"
+                                "USAGE" -> "Análise de uso"
                                 "SHOW_BUBBLE" -> "Mostrar bolha"
                                 "HIDE_BUBBLE" -> "Esconder bolha"
                                 "HELP" -> "Ajuda"
