@@ -151,6 +151,13 @@ class TinyIntentNet(context: Context) {
         return labels[i] to p[i]
     }
 
+    @Synchronized fun architectureStats(): Map<String, Int> = mapOf(
+        "entrada" to size,
+        "oculta" to hidden,
+        "classes" to labels.size,
+        "parametros" to (size * hidden + hidden + hidden * labels.size + labels.size)
+    )
+
     @Synchronized fun learningStats(): Map<String, Int> = counts.toMap()
 
     private fun save() {
