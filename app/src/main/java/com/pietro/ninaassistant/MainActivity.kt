@@ -23,6 +23,10 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,7 +57,8 @@ class MainActivity : ComponentActivity() {
         var learningStats by remember { mutableStateOf(brain.learningStats()) }
         val usageInsights = remember { UsageInsights(this@MainActivity) }
         var usageAllowed by remember { mutableStateOf(usageInsights.hasAccess()) }
-        var usageRows by remember { mutableStateOf(usageInsights.lastSevenDays()) }
+        var usageRows by remember { mutableStateOf(emptyList<UsageInsight>()) }
+        val uiScope = rememberCoroutineScope()
         var lastTrainingText by remember { mutableStateOf("") }
         var lastTrainingLabel by remember { mutableStateOf("CHAT") }
         var feedbackMessage by remember { mutableStateOf("") }
@@ -64,9 +69,13 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             while (true) {
                 downloadStatus = modelDownloader.status()
-                usageAllowed = usageInsights.hasAccess()
-                if (usageAllowed) usageRows = usageInsights.lastSevenDays()
-                delay(15000)
+                val usageSnapshot = withContext(Dispatchers.IO) {
+                    val allowed = usageInsights.hasAccess()
+                    allowed to if (allowed) usageInsights.lastSevenDays() else emptyList()
+                }
+                usageAllowed = usageSnapshot.first
+                usageRows = usageSnapshot.second
+                delay(30000)
             }
         }
         val lines = remember {
@@ -297,7 +306,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             } else if (usageRows.isEmpty()) {
                                 Text("Ainda não há estatísticas disponíveis para os últimos 7 dias.", color = Color.LightGray, fontSize = 11.sp)
-                                TextButton(onClick = { usageRows = usageInsights.lastSevenDays() }) { Text("Atualizar") }
+                                TextButton(onClick = { uiScope.launch { usageRows = withContext(Dispatchers.IO) { usageInsights.lastSevenDays() } } }) { Text("Atualizar") }
                             } else {
                                 val categoryRows = usageRows.groupBy { it.category }
                                     .map { (category, rows) -> category to rows.sumOf { it.minutes } }
@@ -320,7 +329,7 @@ class MainActivity : ComponentActivity() {
                                 usageRows.take(5).forEach { row ->
                                     Text("${row.appName} • ${row.category} • ${row.minutes / 60}h ${row.minutes % 60}min", color = Color.LightGray, fontSize = 10.sp)
                                 }
-                                TextButton(onClick = { usageRows = usageInsights.lastSevenDays() }) { Text("Atualizar análise") }
+                                TextButton(onClick = { uiScope.launch { usageRows = withContext(Dispatchers.IO) { usageInsights.lastSevenDays() } } }) { Text("Atualizar análise") }
                             }
                         }
                     }
