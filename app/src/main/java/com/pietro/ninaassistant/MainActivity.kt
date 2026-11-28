@@ -13,6 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -239,6 +241,7 @@ class MainActivity : ComponentActivity() {
                     ) { Text(if (downloadStatus.active) "Download em andamento" else if (downloadStatus.ready) "Modelo baixado" else "Baixar cérebro local (aprox. 639 MB)") }
                     Text(downloadStatus.message, color = Color.LightGray, fontSize = 11.sp)
                     Text("Apps encontrados: ${apps.size}  •  Memórias: ${memory.memories().size}", color = Color.LightGray, fontSize = 11.sp)
+                    Column(Modifier.fillMaxWidth().heightIn(max = 235.dp).verticalScroll(rememberScrollState())) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF20202D))) {
                         Column(Modifier.fillMaxWidth().padding(10.dp)) {
                             Text("Aprendizado da Nina", color = Color.White, fontSize = 14.sp)
@@ -320,6 +323,7 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = { usageRows = usageInsights.lastSevenDays() }) { Text("Atualizar análise") }
                             }
                         }
+                    }
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(lines) { line ->
