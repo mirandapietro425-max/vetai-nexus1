@@ -64,7 +64,7 @@ class LocalModelDownload(context: Context) {
     fun status(): ModelDownloadStatus {
         val file = modelFile()
         if (file.exists() && file.length() > 100_000_000L) {
-            return ModelDownloadStatus("Modelo baixado (${file.length() / 1_000_000} MB). Runtime ainda não conectado.", 100, false, false)
+            return ModelDownloadStatus("Modelo baixado (${file.length() / 1_000_000} MB). Runtime ainda não conectado.", 100, true, false)
         }
         val id = prefs.getLong("download_id", -1L)
         if (id == -1L) return ModelDownloadStatus("Modelo ainda não baixado.", 0, false, false)
@@ -76,7 +76,7 @@ class LocalModelDownload(context: Context) {
             DownloadManager.STATUS_PENDING -> ModelDownloadStatus("Download aguardando início…", percent, false, true)
             DownloadManager.STATUS_RUNNING -> ModelDownloadStatus("Baixando modelo: $percent%", percent, false, true)
             DownloadManager.STATUS_PAUSED -> ModelDownloadStatus("Download pausado pelo Android.", percent, false, true)
-            DownloadManager.STATUS_SUCCESSFUL -> ModelDownloadStatus("Download concluído. Runtime ainda não conectado.", 100, false, false)
+            DownloadManager.STATUS_SUCCESSFUL -> ModelDownloadStatus("Download concluído. Runtime ainda não conectado.", 100, true, false)
             DownloadManager.STATUS_FAILED -> ModelDownloadStatus("Download falhou (código ${row.reason}). Tenta novamente.", percent, false, false)
             else -> ModelDownloadStatus("Estado do download indisponível.", percent, false, false)
         }
