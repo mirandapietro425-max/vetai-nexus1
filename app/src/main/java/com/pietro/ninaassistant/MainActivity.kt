@@ -140,10 +140,10 @@ class MainActivity : ComponentActivity() {
                     when {
                         remembered.isNotEmpty() && (normalized.contains("lembra") || normalized.contains("eu te disse") || normalized.contains("meu")) ->
                             "Encontrei isto na tua memória local:\n• " + remembered.joinToString("\n• ")
-                        knowledge != null -> knowledge + if (learnedContext.isNotBlank()) "\\n\\nTambém considerei o que aprendi contigo:\\n$learnedContext" else ""
+                        knowledge != null -> knowledge + if (learnedContext.isNotBlank()) "\n\nTambém considerei o que aprendi contigo:\n$learnedContext" else ""
                         confidence > 0.7 && intent == "CHAT" ->
                             "Entendi que queres conversar, mas ainda não tenho o modelo de linguagem local instalado. Posso responder a alguns temas básicos offline e executar meus comandos."
-                        else -> "Ainda não sei responder isso sem o modelo de linguagem local. Posso pesquisar no Google quando houver internet ou explicar alguns assuntos da minha base offline." + if (learnedCategory != null) "\\n\\nAprendi uma informação nova sobre $learnedCategory e guardei no aparelho." else ""
+                        else -> "Ainda não sei responder isso sem o modelo de linguagem local. Posso pesquisar no Google quando houver internet ou explicar alguns assuntos da minha base offline." + if (learnedCategory != null) "\n\nAprendi uma informação nova sobre $learnedCategory e guardei no aparelho." else ""
                     }
                 }
             }
