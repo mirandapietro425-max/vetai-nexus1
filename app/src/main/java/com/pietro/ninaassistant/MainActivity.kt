@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
                             Text("Aprendizado da Nina", color = Color.White, fontSize = 14.sp)
                             Text("Vetor ${brain.architectureStats()["entrada"]} → camada ${brain.architectureStats()["oculta"]} → ${brain.architectureStats()["classes"]} classes • ${brain.architectureStats()["parametros"]} parâmetros ajustáveis", color = Color.LightGray, fontSize = 10.sp)
                             Text("Pesos atualizados por retropropagação; feedback pode corrigir o rótulo.", color = Color.LightGray, fontSize = 10.sp)
-                            val chartItems = listOf("Abrir apps" to (learningStats["OPEN_APP"] ?: 0), "Pesquisas" to (learningStats["SEARCH"] ?: 0), "Timers" to (learningStats["TIMER"] ?: 0), "Alarmes" to (learningStats["ALARM"] ?: 0), "Agenda" to (learningStats["CALENDAR"] ?: 0))
+                            val chartItems = listOf("Apps" to (learningStats["OPEN_APP"] ?: 0), "Pesquisas" to (learningStats["SEARCH"] ?: 0), "Timers" to (learningStats["TIMER"] ?: 0), "Alarmes" to (learningStats["ALARM"] ?: 0), "Agenda" to (learningStats["CALENDAR"] ?: 0), "Ajustes" to (learningStats["SETTINGS"] ?: 0), "Memória" to (learningStats["MEMORY"] ?: 0), "Uso" to (learningStats["USAGE"] ?: 0), "Conversa" to (learningStats["CHAT"] ?: 0), "Ajuda" to (learningStats["HELP"] ?: 0), "Bolha" to ((learningStats["SHOW_BUBBLE"] ?: 0) + (learningStats["HIDE_BUBBLE"] ?: 0)))
                             val maxCount = (chartItems.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
                             chartItems.forEach { (label, count) ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
