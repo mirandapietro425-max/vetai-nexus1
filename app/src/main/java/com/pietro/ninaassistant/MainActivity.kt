@@ -97,10 +97,11 @@ class MainActivity : ComponentActivity() {
             val trainingLabel = when {
                 normalized.startsWith("lembra que ") || normalized.startsWith("guarda que ") ||
                     normalized.startsWith("anota que ") || normalized.startsWith("lembre que ") ||
-                    ((normalized.contains("o que") && (normalized.contains("lembra") || normalized.contains("memoria") || normalized.contains("memória"))) ||
+                    (normalized.contains("o que") && (normalized.contains("lembra") ||
+                        normalized.contains("memoria") || normalized.contains("memória"))) ||
                     normalized.startsWith("minhas memorias") || normalized.startsWith("minhas memórias") ||
                     normalized.startsWith("esquece todas as memorias") || normalized.startsWith("apaga minhas memorias") ||
-                    normalized.startsWith("apaga minhas memórias")) -> "MEMORY"
+                    normalized.startsWith("apaga minhas memórias") -> "MEMORY"
                 normalized.contains("meu uso do celular") || normalized.contains("aplicativos mais usados") ||
                     normalized.contains("o que eu mais uso") || normalized.contains("tempo de tela") -> "USAGE"
                 normalized.startsWith("abre configuracoes") || normalized.startsWith("abre configurações") ||
