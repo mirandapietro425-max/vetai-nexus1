@@ -68,20 +68,17 @@ class LocalModelDownload(context: Context) {
         }
         val id = prefs.getLong("download_id", -1L)
         if (id == -1L) return ModelDownloadStatus("Modelo ainda não baixado.", 0, false, false)
-        val cursor = query(id) ?: return ModelDownloadStatus("Download não encontrado. Podes iniciar novamente.", 0, false, false)
-        cursor.use {
-            val status = it.status
-            val downloaded = it.bytesDownloaded.coerceAtLeast(0L)
-            val total = it.totalBytes.coerceAtLeast(0L)
-            val percent = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else 0
-            return when (status) {
-                DownloadManager.STATUS_PENDING -> ModelDownloadStatus("Download aguardando início…", percent, false, true)
-                DownloadManager.STATUS_RUNNING -> ModelDownloadStatus("Baixando modelo: $percent%", percent, false, true)
-                DownloadManager.STATUS_PAUSED -> ModelDownloadStatus("Download pausado pelo Android.", percent, false, true)
-                DownloadManager.STATUS_SUCCESSFUL -> ModelDownloadStatus("Download concluído. Runtime ainda não conectado.", 100, false, false)
-                DownloadManager.STATUS_FAILED -> ModelDownloadStatus("Download falhou (código ${it.reason}). Tenta novamente.", percent, false, false)
-                else -> ModelDownloadStatus("Estado do download indisponível.", percent, false, false)
-            }
+        val row = query(id) ?: return ModelDownloadStatus("Download não encontrado. Podes iniciar novamente.", 0, false, false)
+        val downloaded = row.bytesDownloaded.coerceAtLeast(0L)
+        val total = row.totalBytes.coerceAtLeast(0L)
+        val percent = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else 0
+        return when (row.status) {
+            DownloadManager.STATUS_PENDING -> ModelDownloadStatus("Download aguardando início…", percent, false, true)
+            DownloadManager.STATUS_RUNNING -> ModelDownloadStatus("Baixando modelo: $percent%", percent, false, true)
+            DownloadManager.STATUS_PAUSED -> ModelDownloadStatus("Download pausado pelo Android.", percent, false, true)
+            DownloadManager.STATUS_SUCCESSFUL -> ModelDownloadStatus("Download concluído. Runtime ainda não conectado.", 100, false, false)
+            DownloadManager.STATUS_FAILED -> ModelDownloadStatus("Download falhou (código ${row.reason}). Tenta novamente.", percent, false, false)
+            else -> ModelDownloadStatus("Estado do download indisponível.", percent, false, false)
         }
     }
 
